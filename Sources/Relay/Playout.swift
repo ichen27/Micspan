@@ -34,9 +34,10 @@ struct Playout {
 
     mutating func reset() { self = Playout() }
 
-    mutating func push(sequence: UInt64, samples: [Int16], previous: [Int16]?) {
+    @discardableResult
+    mutating func push(sequence: UInt64, samples: [Int16], previous: [Int16]?) -> Bool {
         guard sequence >= floor, sequence < UInt64.max,
-              samples.count == Self.samplesPerPacket else { return }
+              samples.count == Self.samplesPerPacket else { return false }
         // After a burst or scheduling stall, skip to the live edge instead
         // of accumulating latency or allocating a queue for a large gap.
         let first = playing ? floor : (packets.keys.min() ?? sequence)
@@ -50,7 +51,7 @@ struct Playout {
             fadeIn = true
         }
         let newest = max(sequence, packets.keys.max() ?? sequence)
-        guard newest - sequence < Self.maxPackets else { return }
+        guard newest - sequence < Self.maxPackets else { return false }
         if sequence > floor, newest - sequence < Self.maxPackets - 1,
            let previous, previous.count == Self.samplesPerPacket,
            packets[sequence - 1] == nil {
@@ -59,7 +60,9 @@ struct Playout {
         // Direct delivery takes priority even if its backup arrived first.
         if packets[sequence]?.redundant != false {
             packets[sequence] = Packet(pcm: samples, redundant: false)
+            return true
         }
+        return false
     }
 
     mutating func tick() -> [Float]? {

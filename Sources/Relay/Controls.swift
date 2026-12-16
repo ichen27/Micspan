@@ -109,8 +109,10 @@ final class Controls: ObservableObject {
             let level = state.peak > 0.0001 ? min(1, max(0, (20 * log10(state.peak) + 60) / 60)) : 0
             history = Array(history.dropFirst()) + [level]
         }
-        status = state
-        badge(talking ? .speech : state.mode, state.connected)
+        if status != state {
+            status = state
+            badge(talking ? .speech : state.mode, state.connected)
+        }
     }
 
     func openSettings() {
@@ -145,8 +147,10 @@ final class Controls: ObservableObject {
                 DispatchQueue.main.async {
                     guard let self, self.requestID == id else { return }
                     self.requesting = false
-                    if momentary && !self.held { return }
-                    if allowed { self.speak(momentary: momentary) }
+                    self.held = false
+                    if allowed && momentary {
+                        self.result = "Microphone allowed. Hold the shortcut again to speak."
+                    } else if allowed { self.speak(momentary: false) }
                     else { self.error = "Allow microphone access in System Settings → Privacy & Security." }
                 }
             }

@@ -22,6 +22,8 @@ struct Panel: View {
                     Button { app.openSettings() } label: { Image(systemName: "gearshape") }
                         .help("Pairing settings").disabled(active)
                 }
+                Button { NSApp.keyWindow?.orderOut(nil) } label: { Image(systemName: "minus") }
+                    .help("Hide window and keep running")
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }.help("Quit")
             }
             .font(.system(size: 15))
@@ -54,7 +56,7 @@ struct Panel: View {
                       systemImage: link.reading ? "waveform.circle.fill" : "waveform.circle")
                 Spacer()
                 if app.sending && link.connected {
-                    Text(link.remoteLevel > 0.001 ? "Receiving signal" : "No return level")
+                    Text(link.remoteLevel > 0.001 ? "Signal confirmed" : active ? "Checking signal…" : "Standby")
                 }
             }.font(.system(size: 11, weight: .medium)).foregroundStyle(quiet)
         }
@@ -88,8 +90,11 @@ struct Panel: View {
                 .font(.system(size: 12)).foregroundStyle(quiet)
         } else {
             HStack {
-                Button(link.paused ? "Resume receiving" : "Pause receiving") { app.toggleReceiver() }
-                    .frame(maxWidth: .infinity, minHeight: 42)
+                Button(action: app.toggleReceiver) {
+                    Text(link.paused ? "Resume receiving" : "Pause receiving")
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                        .contentShape(Rectangle())
+                }
                     .background(mint, in: RoundedRectangle(cornerRadius: 12)).foregroundStyle(ink)
                     .buttonStyle(.plain).fontWeight(.semibold)
                     .contentShape(Rectangle())

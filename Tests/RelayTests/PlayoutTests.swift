@@ -124,4 +124,15 @@ final class PlayoutTests: XCTestCase {
             XCTAssertEqual(buffer.lost, 0)
         }
     }
+
+    func testDuplicateOrConsumedPacketDoesNotRefreshLiveIndicator() {
+        var b = Playout()
+        let samples = [Int16](repeating: 33, count: 240)
+        for n: UInt64 in 1...3 {
+            XCTAssertTrue(b.push(sequence: n, samples: samples, previous: nil))
+            XCTAssertFalse(b.push(sequence: n, samples: samples, previous: nil))
+        }
+        XCTAssertNotNil(b.tick())
+        XCTAssertFalse(b.push(sequence: 1, samples: samples, previous: nil))
+    }
 }
