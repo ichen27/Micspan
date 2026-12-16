@@ -1,4 +1,4 @@
-# Mac Mic Relay
+# Micspan
 
 Use a MacBook's microphone in apps on another Mac over Tailscale. Keep using Parsec or Apple Screen Sharing for the desktop. The receiver provides a mono, input-only Core Audio device. The sender starts muted and stays muted after a lost connection.
 
@@ -16,10 +16,10 @@ Use two trusted Macs signed in to a Tailscale network that permits UDP 49385 bet
 bash scripts/build.sh
 ```
 
-1. Copy **out/Mac Mic Relay.app** to Applications on each Mac. The app is built for the build machine's processor by default. For mixed architectures build locally on each Mac. Use builds you trust. Local builds are ad-hoc signed and have no Apple notarization.
+1. Copy **out/Micspan.app** to Applications on each Mac. The app is built for the build machine's processor by default. For mixed architectures build locally on each Mac. Use builds you trust. Local builds are ad-hoc signed and have no Apple notarization.
 2. On the **receiving Mac**, close audio work first. Run `bash scripts/install-driver.sh out/MicRelay.driver` from this checkout. This briefly restarts Core Audio and may change your default input. Check System Settings → Sound → Input.
-3. Open **Mac Mic Relay** on both Macs. Choose **Receive** on the desktop and **Send** on the laptop. Enter the other Mac's Tailscale IPv4 address on each. Generate a key on **one** Mac and transfer it privately to the other. Save both with the same key. Keep the key out of screenshots, chat, issues and shell history.
-4. Select **Mac Mic Relay** as the microphone in your receiving app. Before a call, click **Test** on the sender. The tone goes to the virtual input, so an app with that mic selected can record or transmit it. Check the receiving app's level meter. “Signal confirmed” means the receiving app processed frames. “Input in use” means a Core Audio client has the device open.
+3. Open **Micspan** on both Macs. Choose **Receive** on the desktop and **Send** on the laptop. Enter the other Mac's Tailscale IPv4 address on each. Generate a key on **one** Mac and transfer it privately to the other. Save both with the same key. Keep the key out of screenshots, chat, issues and shell history.
+4. Select **Micspan** as the microphone in your receiving app. Before a call, click **Test** on the sender. The tone goes to the virtual input, so an app with that mic selected can record or transmit it. Check the receiving app's level meter. “Signal confirmed” means the receiving app processed frames. “Input in use” means a Core Audio client has the device open.
 5. Click **Turn mic on** on the sending Mac and allow macOS microphone access. Click **Stop** when done. Use the menu bar icon to hide or reopen the panel. Hiding the panel keeps an active mic live. Quit stops it.
 
 ## Everyday controls

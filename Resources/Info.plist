@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-    <key>CFBundleName</key><string>Mac Mic Relay</string>
-    <key>CFBundleDisplayName</key><string>Mac Mic Relay</string>
+    <key>CFBundleName</key><string>Micspan</string>
+    <key>CFBundleDisplayName</key><string>Micspan</string>
     <key>CFBundleExecutable</key><string>MicRelay</string>
     <key>CFBundleIdentifier</key><string>com.ichen27.MicRelay</string>
     <key>CFBundlePackageType</key><string>APPL</string>

@@ -3,7 +3,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Mac Mic Relay"
+let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Micspan"
 
 /// A single registered shortcut avoids a system-wide keyboard listener.
 /// Refuse a missing release by using a watchdog on every held session.

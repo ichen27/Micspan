@@ -24,8 +24,8 @@ enum {
     kObjectID_Stream = 3,
 };
 
-#define kDeviceName         "Mac Mic Relay"
-#define kManufacturer       "Mac Mic Relay"
+#define kDeviceName         "Micspan"
+#define kManufacturer       "Micspan"
 #define kDeviceUID          "com.ichen27.MicRelay.input"
 #define kModelUID           "com.ichen27.MicRelay.model"
 #define kSampleRate         48000.0
