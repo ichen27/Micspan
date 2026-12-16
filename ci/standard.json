@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "profile": "shell",
+  "runner": "macos-15",
+  "default_branch": "main",
+  "ai_review": "disabled"
+}
