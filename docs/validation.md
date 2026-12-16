@@ -4,7 +4,7 @@
 
 Use Xcode and its matching macOS SDK. Run `bash ci/run.sh` from a fresh checkout. Swift tests exercise conversion between sample rates, callback boundaries, malformed audio, session isolation, authenticated packets, pairing validation, feedback, replay handling, redundant frames, drift, duplicates, fade-out and bounded buffering. The C tests run in an ordinary process. They use an ephemeral loopback port and simulated HAL readers without installing the driver.
 
-The macOS 15 hosted workflow uses the same check on pull requests, pushes to main and manual dispatch. Installation and real hardware tests stay separate. No credentials or microphone permissions are needed for CI.
+The macOS 26 hosted workflow uses the same check on pull requests, pushes to main and manual dispatch. Installation and real hardware tests stay separate. No credentials or microphone permissions are needed for CI.
 
 ## Two-Mac test
 
