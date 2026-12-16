@@ -10,6 +10,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.action = #selector(toggle)
         controls.badge = { [weak self] mode, connected in self?.badge(mode, connected) }
         badge(.muted, false)
@@ -46,11 +47,14 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: productName)
         button?.imagePosition = .imageLeading
         button?.title = mode == .speech ? " LIVE" : mode == .tone ? " TEST" : ""
-        button?.toolTip = productName
+        button?.toolTip = controls.sending ? "\(productName) · Right-click to toggle mic" : productName
     }
 
     @objc private func toggle() {
-        if window.isVisible && window.isKeyWindow { window.orderOut(nil) }
+        if NSApp.currentEvent?.type == .rightMouseUp, controls.sending, !controls.settings {
+            if controls.status.ready || controls.talking { controls.toggleMic() }
+            else { show() }
+        } else if window.isVisible && window.isKeyWindow { window.orderOut(nil) }
         else { show() }
     }
 

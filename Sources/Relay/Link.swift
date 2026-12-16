@@ -1,6 +1,6 @@
 import Foundation
 
-struct LinkStatus {
+struct LinkStatus: Equatable {
     var connected = false
     var mode: Mode = .muted
     var installed = false
@@ -60,6 +60,16 @@ final class Link {
     private var nextUpdate: Double = 0
     private var nextOpen: Double = 0
     private var toneTicks = 0
+    private var fastClock = false
+
+    // Idle control traffic needs only a low-rate timer. The first incoming
+    // audio packet or outgoing test starts the ten-millisecond playout clock.
+    private func setClock(active: Bool) {
+        guard fastClock != active else { return }
+        fastClock = active
+        let interval = DispatchTimeInterval.milliseconds(active ? 10 : 100)
+        timer?.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(active ? 1 : 8))
+    }
     private var lastAudio: Double = 0
     private var reportPeak: Double = 0
     private let update: (LinkStatus) -> Void
@@ -78,7 +88,7 @@ final class Link {
             let clock = DispatchSource.makeTimerSource(queue: self.queue)
             self.timer = clock
             clock.setEventHandler { [weak self] in self?.tick() }
-            clock.schedule(deadline: .now(), repeating: .milliseconds(10), leeway: .milliseconds(1))
+            clock.schedule(deadline: .now(), repeating: .milliseconds(100), leeway: .milliseconds(8))
             clock.resume()
         }
     }
@@ -126,6 +136,7 @@ final class Link {
         sequence = 0
         lastFrame = Data()
         status.mode = mode
+        setClock(active: mode != .muted)
         status.peak = 0
         status.remoteLevel = 0
         toneTicks = 0
@@ -168,6 +179,11 @@ final class Link {
             nextPoll = t + 0.25
             if pair.role == .send { ping() }
             else {
+                if !status.connected {
+                    // Announce availability to the single paired endpoint. No
+                    // discovery broadcast and no microphone data in offers.
+                    send(.init(kind: .offer, sender: 0, receiver: gate.receiver))
+                }
                 let state = VirtualInput.status()
                 status.installed = state.installed
                 status.reading = state.reading
@@ -184,10 +200,16 @@ final class Link {
             status.bufferedMs = playout.bufferedMs
             status.recovered = playout.recovered
             status.lost = playout.lost
-            if t - lastAudio > 0.3 { status.mode = .muted }
+            if t - lastAudio > 0.3 {
+                status.mode = .muted
+                setClock(active: false)
+            }
         } else if status.mode == .tone {
             if toneTicks < 200 {
                 transmit(Self.tone)
+                toneTicks += 1
+            } else if toneTicks < 205 {
+                // Let the last test frames drain. Explicit mic mute is immediate.
                 toneTicks += 1
             } else { change(.muted) }
         } else if status.mode == .speech && t - lastAudio > 2 {
@@ -197,7 +219,7 @@ final class Link {
             nextUpdate = t + 0.08
             let snapshot = status
             DispatchQueue.main.async { [update] in update(snapshot) }
-            status.peak *= 0.5
+            status.peak = status.peak < 0.0001 ? 0 : status.peak * 0.5
         }
     }
 
@@ -230,6 +252,11 @@ final class Link {
     private func receive(_ data: Data) {
         guard let packet = wire.open(data) else { return }
         if pair.role == .send {
+            if packet.kind == .offer && !status.connected && receiver != packet.receiver {
+                receiver = packet.receiver
+                ping()
+                return
+            }
             guard packet.kind == .pong, packet.sender == sender, packet.sequence > lastReply,
                   let sent = pending.removeValue(forKey: packet.sequence), now - sent < 1.5 else { return }
             lastReply = packet.sequence
@@ -244,35 +271,40 @@ final class Link {
             status.connected = true
             status.rtt = Int(((lastContact - sent) * 1000).rounded())
             status.apply(packet.body)
+            if packet.generation != generation { status.remoteLevel = 0 }
             if !status.ready { silence() }
             return
         }
 
-        if packet.kind == .hello {
-            var report = status
-            report.peak = reportPeak
-            reportPeak = 0
-            send(.init(kind: .pong, sender: packet.sender, receiver: gate.receiver,
-                       sequence: packet.sequence, body: report.report))
-        }
         let before = gate.generation
-        guard gate.accepts(packet) else { return }
+        let accepted = gate.accepts(packet)
         if before != gate.generation {
             playout.reset()
+            reportPeak = 0
             status.peak = 0
             status.mode = .muted
         }
         if packet.kind == .hello {
-            status.connected = true
-            lastContact = now
+            guard gate.sender == 0 || gate.sender == packet.sender else { return }
+            var report = status
+            report.peak = accepted ? reportPeak : 0
+            if accepted {
+                status.connected = true
+                lastContact = now
+                reportPeak = 0
+            }
+            send(.init(kind: .pong, sender: packet.sender, receiver: gate.receiver, generation: gate.generation,
+                       sequence: packet.sequence, body: report.report))
+            return
         }
-        guard packet.kind == .audio, !status.paused, status.installed else { return }
-        lastAudio = now
-        status.mode = packet.mode
+        guard accepted, packet.kind == .audio, !status.paused, status.installed else { return }
         let frames = packet.body.withUnsafeBytes { ptr in
             (0..<(ptr.count / 2)).map { ptr.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self) }
         }
-        playout.push(sequence: packet.sequence, samples: Array(frames.prefix(240)),
-                     previous: frames.count == 480 ? Array(frames.suffix(240)) : nil)
+        guard playout.push(sequence: packet.sequence, samples: Array(frames.prefix(240)),
+                           previous: frames.count == 480 ? Array(frames.suffix(240)) : nil) else { return }
+        lastAudio = now
+        setClock(active: true)
+        status.mode = packet.mode
     }
 }

@@ -7,7 +7,7 @@ enum Mode: UInt8 { case muted, speech, tone }
 /// authenticated, including the fresh challenge from each end. All integer
 /// fields and PCM samples are little endian, with no Swift struct padding.
 struct Wire {
-    enum Kind: UInt8 { case hello = 1, pong, audio }
+    enum Kind: UInt8 { case hello = 1, pong, audio, offer }
     struct Packet {
         var kind: Kind
         var sender: UInt64
@@ -44,7 +44,7 @@ struct Wire {
         }
         let count = d.count - 34
         switch kind {
-        case .hello: guard count == 0 else { return nil }
+        case .hello, .offer: guard count == 0 else { return nil }
         case .pong: guard count == 7 else { return nil }
         case .audio: guard (count == 480 || count == 960), mode != .muted, number(26) != 0,
                            number(26) < UInt64.max / 2 else { return nil }
@@ -64,7 +64,7 @@ struct SessionGate {
     /// A sender must echo the current receiver challenge before any audio is
     /// accepted. Late speech packets cannot reopen a muted stream.
     mutating func accepts(_ p: Wire.Packet) -> Bool {
-        guard p.kind != .pong, p.sender != 0, p.receiver == receiver,
+        guard p.kind == .hello || p.kind == .audio, p.sender != 0, p.receiver == receiver,
               (sender == p.sender || (sender == 0 && p.kind == .hello)),
               p.generation >= generation, p.generation != generation || p.mode == mode else { return false }
         if p.kind == .hello {
