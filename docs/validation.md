@@ -20,7 +20,7 @@ out/probe
 Within the first few seconds, click **Test** on the paired sender. Alternatively, quit only the sending app and invoke the same test from its built executable.
 
 ```sh
-"out/Mac Mic Relay.app/Contents/MacOS/MicRelay" --test-tone
+"out/Micspan.app/Contents/MacOS/MicRelay" --test-tone
 ```
 
 The receiving probe exits after eight seconds. A clean two-second 1 kHz signal produces approximately 2,000 positive crossings and ends in silence. The sender reports network round-trip time and receiver feedback. A passing sender check alone cannot prove the driver produced samples.

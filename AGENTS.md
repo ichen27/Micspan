@@ -1,10 +1,10 @@
-# Mac Mic Relay
+# Micspan
 
 Native macOS microphone forwarding. SwiftPM builds the Relay executable from Sources/Relay. Controls owns main-thread microphone permission and lifecycle. Link serializes the authenticated connection, pacing and status. Playout and Wire isolate sample handling and packet validation. Driver is a distinct, real-time-safe Core Audio plug-in that accepts only loopback packets. Preserve its upstream license.
 
 ## Shipping decisions
 
-December 15, 2026. Native apps only. Public GitHub repository under ichen27 with MIT license. No social announcements. A brand name was requested and is still pending. Mac Mic Relay is the temporary local name.
+December 15, 2026. Native apps only. Public GitHub repository under ichen27 with MIT license. No social announcements. Use Micspan as the app, input and repository name. The internal MicRelay identifiers preserve pairing and driver compatibility.
 
 ## Work and validation
 
